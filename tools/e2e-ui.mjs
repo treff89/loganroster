@@ -82,9 +82,9 @@ if (want('leave')) {
 
 if (want('generate')) {
   await page.goto(BASE + '#/admin/roster');
-  await page.waitForSelector('text=Generate the roster');
-  await page.selectOption('.panel select:last-of-type', 'quick');
-  await page.click('text=Generate roster');
+  await page.waitForSelector('h3:has-text("Generate the roster"), h3:has-text("Recalculate after changes")');
+  await page.locator('.panel select').last().selectOption('quick');
+  await page.click('button.primary:has-text("Generate roster"), button.primary:has-text("Recalculate")');
   await page.waitForSelector('text=Independent check', { timeout: 180000 });
   const review = await page.textContent('main');
   console.log('check passed:', review.includes('Independent check passed'), '|', (review.match(/Fairness spread[^.]*\./) || [''])[0]);

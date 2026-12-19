@@ -436,6 +436,20 @@ function anneal(M, { iterations, seed, onProgress, run, restarts }) {
     const c = M.cur[i];
     for (let s = 0; s < M.cover[i]; s++) if (c[s] != null && c[s] >= 0) setSlot(S, i, s, c[s]);
   }
+  // When keeping the current roster matters, start from it: every slot whose person is still
+  // available stays, so the search can only end on something better than the current roster
+  // (after counting the cost of each change), never on an equally good but different one.
+  if (M.stabilityWeight > 0) {
+    for (let i = 0; i < M.D; i++) {
+      if (M.locked[i]) continue;
+      const c = M.cur[i];
+      for (let s = 0; s < M.cover[i]; s++) {
+        const p = c[s];
+        if (p == null || p < 0 || !M.avail[p][i] || S.assign[i].includes(p)) continue;
+        setSlot(S, i, s, p);
+      }
+    }
+  }
   const units = buildUnits(M);
   const allUnits = [...units.blocks, ...units.single];
 
@@ -455,6 +469,7 @@ function anneal(M, { iterations, seed, onProgress, run, restarts }) {
   const order = allUnits.map((u) => ({ u, n: M.people.reduce((a, _, p) => a + (canTake(M, S, p, u) ? 1 : 0), 0), r: rand() }))
     .sort((a, b) => a.n - b.n || a.u.days[0] - b.u.days[0] || a.r - b.r);
   for (const { u } of order) {
+    if (u.days.some((i) => S.assign[i][u.s] >= 0)) continue; // kept from the current roster (gaps filled below)
     let bestP = -1, bestDelta = Infinity;
     for (let p = 0; p < M.P; p++) {
       if (!canTake(M, S, p, u)) continue;

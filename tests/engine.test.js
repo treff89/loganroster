@@ -220,3 +220,27 @@ test('the checker catches broken rosters', () => {
   const early = Object.keys(res.assign).find((d) => d < '2027-06-01' && res.assign[d][0] === 'p5');
   assert.ok(!verifyRoster(late, res.assign).ok || !early, 'employment dates not caught');
 });
+
+test('recalculating with nothing changed leaves the roster alone (keep and balanced)', () => {
+  const input = baseInput();
+  const first = solve(input, { restarts: 1, iterations: 300000, seed: 3 }).assign;
+  for (const stability of ['keep', 'balanced']) {
+    const again = solve({ ...input, current: first, stability }, { restarts: 2, iterations: 300000, seed: 99 }).assign;
+    const changed = Object.keys(first).filter((d) => first[d].join() !== again[d].join());
+    assert.equal(changed.length, 0, `${stability}: ${changed.length} days changed`);
+  }
+});
+
+test('new leave: keep changes only the clashing days', () => {
+  const input = baseInput();
+  const first = solve(input, { restarts: 1, iterations: 300000, seed: 3 }).assign;
+  const p = input.people[2].id;
+  const mine = Object.keys(first).filter((d) => first[d].includes(p)).sort();
+  const st = mine[5], en = addDays(st, 9);
+  const clash = mine.filter((d) => d >= st && d <= en);
+  const leave = [...input.leave, { person_id: p, start_date: st, end_date: en, status: 'approved' }];
+  const r = solve({ ...input, leave, current: first, stability: 'keep' }, { restarts: 2, iterations: 300000, seed: 5 }).assign;
+  const changed = Object.keys(first).filter((d) => first[d].join() !== r[d].join());
+  assert.ok(verifyRoster({ ...input, leave }, r).ok);
+  assert.deepEqual(changed.sort(), clash, 'only the days now on leave move');
+});
