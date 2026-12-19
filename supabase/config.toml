@@ -1,0 +1,9 @@
+project_id = "pveizucvjbjbovtqmeup"
+[functions.mfa]
+verify_jwt = false
+[functions.mailer]
+verify_jwt = false
+[functions.admin]
+verify_jwt = false
+[functions.ics]
+verify_jwt = false
