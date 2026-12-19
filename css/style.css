@@ -151,8 +151,13 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
 
 @media (max-width: 700px) {
   body { font-size: 14px; }
-  header.top .in { gap: 6px; padding: 0 10px; }
-  nav.main a { padding: 10px 7px 8px; }
+  header.top { position: static; }
+  header.top .in { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 0 10px; min-height: 0; }
+  header.top .brand { padding: 10px 0 4px; }
+  header.top .brand span { display: none; }
+  header.top .who { padding: 10px 0 4px; }
+  nav.main { grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; overflow-x: auto; gap: 0; margin: 0 -10px; padding: 0 4px; }
+  nav.main a { padding: 8px 9px 7px; white-space: nowrap; }
   main { padding: 14px 10px 50px; }
   .months { grid-template-columns: 1fr; }
   .cal .d { min-height: 54px; padding: 1px 2px; }
