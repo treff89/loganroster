@@ -79,12 +79,17 @@ async function onRoster(ev: any) {
     if (person && person.in_roster) {
       const dates = data.rows.filter((r: any) => r.date >= today && r.ids.includes(person.id)).map((r: any) => r.date);
       const touched = changes.filter((c: any) => c.to === person.id || c.from === person.id);
-      if (kind !== 'publish' && touched.length) mine += `\n\nThis change affects you.`;
+      if (kind !== 'publish' && touched.length) {
+        const gained = touched.filter((c: any) => c.to === person.id).map((c: any) => c.date).sort();
+        const lost = touched.filter((c: any) => c.from === person.id).map((c: any) => c.date).sort();
+        const bits = [gained.length ? `you are now on call ${datesText(gained)}` : '', lost.length ? `you are no longer on call ${datesText(lost)}` : ''].filter(Boolean);
+        mine += `\n\nFor you: ${bits.join('; ')}.`;
+      }
       mine += dates.length
         ? `\n\nYour on-call dates from today (${dates.length}): ${datesText(dates)}.`
         : '\n\nYou have no on-call dates from today.';
     }
-    const text = `Hello${person ? ' ' + person.first_name : ''},\n\n${intro}${mine}\n\nThe full roster is attached as a PDF. You can also see it, download it as text or Excel, book leave and arrange swaps at ${SITE_URL}\n\nLogan Hospital Orthopaedics on-call roster`;
+    const text = `Hello${person ? ' ' + person.first_name : ''},\n\n${intro}${mine}\n\nThe full roster is attached as a PDF. You can also see it, download it as text or Excel, book leave and arrange swaps at ${SITE_URL}${kind === 'publish' && person ? '\n\nTip: on the website, Your account has a live calendar feed. Subscribe once in Google, Apple or Outlook calendar and your on-call days stay up to date after every swap.' : ''}\n\nLogan Hospital Orthopaedics on-call roster`;
     const ok = await sendMail({ kind: `roster.${kind}`, to: email, subject, text, attachments: [file] });
     if (!ok) failures++;
   }

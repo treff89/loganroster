@@ -1,6 +1,6 @@
 // Bootstrap, routing and navigation.
 import { sb, store, loadAll, claims, isAdmin } from './api.js';
-import { h, clear, toast, errText } from './ui.js';
+import { h, clear, toast, errText, applyTheme, setTheme, themeNow } from './ui.js';
 import * as auth from './views/auth.js';
 import { rosterView } from './views/roster.js';
 import { leaveView } from './views/leave.js';
@@ -31,6 +31,11 @@ export function go(hash) {
   else location.hash = hash;
 }
 
+applyTheme();
+document.getElementById('theme').onclick = () => setTheme(themeNow() === 'dark' ? 'light' : 'dark');
+
+const TITLES = { roster: 'Roster', leave: 'Leave', swaps: 'Swaps', people: 'People', log: 'Log', account: 'Your account', admin: 'Admin' };
+
 function renderNav(active) {
   clear(nav);
   clear(who);
@@ -60,6 +65,7 @@ async function route() {
   const v = ROUTES[name] || rosterView;
   if (name === 'admin' && !isAdmin()) { go('#/roster'); return; }
   renderNav(name in ROUTES ? name : 'roster');
+  document.title = `${TITLES[name in ROUTES ? name : 'roster']}: Logan Ortho on-call roster`;
   // Calendar pages use the full screen width so all months fit side by side at a readable size.
   document.body.classList.toggle('wide', ['roster', 'leave', 'swaps'].includes(name in ROUTES ? name : 'roster') || (name === 'admin' && (!rest[0] || rest[0] === 'roster')));
   clear(view);

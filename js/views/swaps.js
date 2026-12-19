@@ -158,9 +158,9 @@ export async function swapsView({ refresh }) {
     });
     set(calWrap, h('div', { class: 'legend' },
       h('span', null, h('i', { style: { boxShadow: 'inset 3px 0 0 var(--accent)' } }), 'Your on-call'),
-      h('span', null, h('i', { style: { borderBottom: '2px solid #23448f' } }), 'Their on-call'),
+      h('span', null, h('i', { style: { borderBottom: '2px solid var(--blue)' } }), 'Their on-call'),
       h('span', null, h('i', { style: { outline: '2px solid var(--accent)' } }), 'You give'),
-      h('span', null, h('i', { style: { outline: '2px solid #23448f' } }), 'You take')), cal.el);
+      h('span', null, h('i', { style: { outline: '2px solid var(--blue)' } }), 'You take')), cal.el);
   }
 
   sel.onchange = () => { give.clear(); take.clear(); drawCal(); drawSummary(); };

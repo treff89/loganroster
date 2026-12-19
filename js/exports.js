@@ -60,7 +60,11 @@ export function downloadButtons(data, { meId, draft } = {}) {
     h('div', { class: 'calrow noprint' },
       h('div', { class: 'btns', style: { margin: 0 } }, h('span', { class: 'muted' }, 'Your calendar:'),
         h('a', { class: 'btn primary', href: '#/account' }, 'Subscribe to a live feed'), ics),
-      h('p', { class: 'muted' },
-        h('b', null, 'Live feed (recommended): '), 'Google Calendar, Apple Calendar or Outlook keeps your on-call days up to date by itself, including after swaps and changes. ',
-        h('b', null, 'Download: '), 'a one-off copy of your on-call days to import into Google Calendar (on a computer: Settings, then Import and export), Apple Calendar (open the file on your iPhone or Mac) or Outlook (open the file). It does not change after swaps.')));
+      h('p', { class: 'muted' }, 'The live feed keeps Google, Apple or Outlook calendar up to date after swaps and changes (recommended). The download is a one-off .ics file you can import into any of them.'),
+      h('details', null, h('summary', null, 'How to import the .ics file'),
+        h('ul', null,
+          h('li', null, 'Google Calendar: on a computer, Settings, then Import and export, then choose the file.'),
+          h('li', null, 'Apple Calendar: open the file on your iPhone, iPad or Mac and tap Add All.'),
+          h('li', null, 'Outlook: open the file, or File, then Open and export, then Import.')),
+        'A downloaded copy does not change after swaps; subscribe to the live feed for that.')));
 }

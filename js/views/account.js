@@ -1,7 +1,7 @@
 // Account: own details, password, calendar feed, sign out.
 import { sb, store, rpc, loadAll } from '../api.js';
 import { SUPABASE_URL } from '../config.js';
-import { h, set, toast, errText, field, confirmBox } from '../ui.js';
+import { h, set, toast, errText, field, confirmBox, themeChoice, setTheme } from '../ui.js';
 
 export async function accountView({ refresh }) {
   const me = store.me;
@@ -56,6 +56,10 @@ export async function accountView({ refresh }) {
     h('div', { class: 'btns' }, pwBtn),
     h('h2', null, 'Calendar feed'),
     feedBox,
+    h('h2', null, 'Colours'),
+    h('div', { class: 'btns' }, [['system', 'Match this device'], ['light', 'Day'], ['dark', 'Night']].map(([v, l]) =>
+      h('label', { class: 'inline' }, h('input', { type: 'radio', name: 'theme', checked: themeChoice() === v, onchange: () => setTheme(v) }), l))),
+    h('p', { class: 'muted' }, 'Saved on this device. "Match this device" follows your phone or computer\'s dark mode.'),
     h('h2', null, 'Sign out'),
     h('div', { class: 'btns' },
       h('button', { onclick: () => sb.auth.signOut() }, 'Sign out on this device'),

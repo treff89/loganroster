@@ -100,3 +100,21 @@ export function fmtStamp(ts) {
   if (!ts) return '';
   return new Date(ts).toLocaleString('en-AU', { timeZone: 'Australia/Brisbane', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
+
+// ------------------------------------------------------------------ day / night colours
+
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+export const themeChoice = () => { const t = localStorage.getItem('theme'); return t === 'light' || t === 'dark' ? t : 'system'; };
+export const themeNow = () => document.documentElement.dataset.theme || 'light';
+export function setTheme(choice) {
+  if (choice === 'system') localStorage.removeItem('theme'); else localStorage.setItem('theme', choice);
+  applyTheme();
+}
+export function applyTheme() {
+  const c = themeChoice();
+  document.documentElement.dataset.theme = c === 'system' ? (darkQuery.matches ? 'dark' : 'light') : c;
+  const b = document.getElementById('theme');
+  if (b) { b.textContent = themeNow() === 'dark' ? 'Day' : 'Night'; b.title = themeNow() === 'dark' ? 'Use day colours' : 'Use night colours'; }
+  document.dispatchEvent(new Event('themechange'));
+}
+darkQuery.addEventListener('change', () => { if (themeChoice() === 'system') applyTheme(); });

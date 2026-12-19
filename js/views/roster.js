@@ -1,6 +1,6 @@
 // Roster page: the published roster as a calendar or list, leave shown alongside, and the tally.
 import { store } from '../api.js';
-import { h, set } from '../ui.js';
+import { h, set, modal } from '../ui.js';
 import { calendar } from '../calendar.js';
 import { fmt, fmtRange, todayBrisbane } from '../lib/dates.js';
 import { personName } from '../lib/roster-data.js';
@@ -52,7 +52,8 @@ export async function rosterView() {
     const mine = data.rows.filter((r) => r.date >= today && r.ids.includes(me.id));
     if (mine.length) {
       root.appendChild(h('div', { class: 'note' }, h('b', null, 'Your next on-call: '),
-        mine.slice(0, 6).map((r) => fmt(r.date)).join(', ') + (mine.length > 6 ? `, and ${mine.length - 6} more.` : '.')));
+        mine.slice(0, 6).map((r, i) => [i ? ', ' : '', h('a', { href: '#', class: 'quiet', onclick: (e) => { e.preventDefault(); showDay(r.date); } }, fmt(r.date))]),
+        mine.length > 6 ? `, and ${mine.length - 6} more.` : '.'));
     }
     root.appendChild(downloadButtons(data, { meId: me.id }));
   }
@@ -68,9 +69,39 @@ export async function rosterView() {
     );
   };
 
+  // Scroll the calendar to a day and flash it.
+  function showDay(date) {
+    if (mode !== 'calendar' || onlyMe) { mode = 'calendar'; onlyMe = false; draw(); }
+    const el = body.querySelector(`.d[data-date="${date}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+
+  // Day details: who is on call (with a tap-to-call number), holiday, swap, who is off.
+  function dayDetails(date) {
+    const row = data.rows.find((r) => r.date === date);
+    if (!row) return;
+    const off = offBy.get(date) || [];
+    modal(fmt(date), (close) => h('div', { class: 'daybox' },
+      row.holiday ? h('p', { class: 'ph-name' }, row.holiday) : null,
+      published ? h('div', null, row.ids.map((id, i) => {
+        const p = data.byId.get(id);
+        return h('div', { class: 'who-row', style: id ? { '--pc': data.colours.get(id) } : null },
+          h('b', null, p ? personName(p) : 'Unfilled'), id === me.id ? h('span', { class: 'muted' }, ' (you)') : null,
+          row.mobiles[i] ? h('div', null, h('a', { href: `tel:${row.mobiles[i].replace(/\s/g, '')}` }, row.mobiles[i])) : null);
+      })) : h('p', { class: 'muted' }, 'Not published yet.'),
+      row.swap ? h('p', { class: 'muted' }, `Changed by swap ${row.swap.ref}.`) : null,
+      off.length ? h('p', null, h('b', null, 'Off: '), off.map((o) => personName(o.person) + (o.leave.status !== 'approved' ? ` (${o.leave.status === 'ballot' ? 'requested' : 'awaiting admin'})` : '')).join(', ')) : null,
+      h('div', { class: 'btns' },
+        published && row.date >= today ? h('a', { class: 'btn', href: '#/swaps', onclick: () => close() }, row.ids.includes(me.id) ? 'Swap this day' : 'Arrange a swap') : null,
+        h('button', { onclick: () => close() }, 'Close'))));
+  }
+
   const calView = () => {
     const cal = calendar({
       start: data.period.start, end: data.period.end,
+      onPick: (d) => dayDetails(d),
       render: (date, el) => {
         const row = data.rows.find((r) => r.date === date);
         if (row.holiday) { el.classList.add('ph'); el.appendChild(h('span', { class: 'phn' }, row.holiday.replace(' (observed)', ''))); }
