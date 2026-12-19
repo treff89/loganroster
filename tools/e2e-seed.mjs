@@ -5,17 +5,10 @@ const NAMES = [['Test', 'Admin', true], ['Alex', 'Avery'], ['Blair', 'Brook'], [
   ['Emery', 'Ellis'], ['Finley', 'Ford'], ['Gray', 'Grant'], ['Harper', 'Hale'], ['Indy', 'Irwin']];
 
 if (process.argv[2] === '--clean') {
-  const { data: ppl } = await admin.from('people').select('id, user_id, email').like('email', 'brisbaneserver+lrt-%');
-  const ids = (ppl || []).map((p) => p.id);
-  sql(`delete from swaps where proposer in (select id from people where email like 'brisbaneserver+lrt-%') or counterpart in (select id from people where email like 'brisbaneserver+lrt-%');
-       delete from assignments where true; delete from draft where true; delete from publications where true;
-       delete from leave where person_id in (select id from people where email like 'brisbaneserver+lrt-%');
-       delete from audit where true; delete from events where true; delete from outbox where true; delete from distribution where email like 'brisbaneserver+lrt-%';
-       update settings set published_version = 0, published_at = null, draft_updated_at = null, draft_report = null, draft_base_version = null,
-         leave_opens_at = null, ballot_closes_at = null, ballot_resolved_at = null, priority_order = '{}' where id = 1;`);
-  for (const p of ppl || []) if (p.user_id) await admin.auth.admin.deleteUser(p.user_id);
-  sql(`delete from people where email like 'brisbaneserver+lrt-%'`);
-  console.log('removed', ids.length, 'test people');
+  // Same database function as the admin panel's "Delete the test data" button.
+  const a = sql(`select user_id from people where is_admin and status = 'active' and user_id is not null order by (email ilike 'brisbaneserver+lrt-%') limit 1`)[0];
+  if (!a) { console.log('no admin account to run as'); process.exit(1); }
+  console.log(sql(`select set_config('request.jwt.claims', '{"sub":"${a.user_id}","mfa_email":true,"role":"authenticated"}', false); select clear_test_data() res`));
   process.exit(0);
 }
 

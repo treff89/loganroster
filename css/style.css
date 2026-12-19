@@ -47,6 +47,9 @@ button:hover, .btn:hover { background: var(--shade); }
 button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.primary:hover { background: #64182f; }
 button.danger { border-color: var(--bad); color: var(--bad); }
+button.danger-fill { background: var(--bad); border-color: var(--bad); color: #fff; }
+button.danger-fill:hover { background: #8f1f1f; }
+.note.testdata { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 14px; border-left-width: 5px; }
 button.link { border: 0; padding: 0; background: none; color: var(--accent); text-decoration: underline; }
 button.small { padding: 3px 9px; font-size: 13px; }
 button:disabled { opacity: .45; cursor: default; }

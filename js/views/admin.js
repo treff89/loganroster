@@ -22,12 +22,63 @@ export async function adminView({ args, refresh }) {
   const tab = args[0] || 'roster';
   const root = h('div');
   root.appendChild(h('h1', null, 'Admin'));
+  const banner = testDataBanner();
+  if (banner) root.appendChild(banner);
   root.appendChild(h('div', { class: 'tabs' }, TABS.map(([k, l]) => h('a', { href: `#/admin/${k}`, class: k === tab ? 'on' : '' }, l))));
   const body = h('div');
   root.appendChild(body);
   const fnTab = { roster: rosterTab, rules: rulesTab, people: peopleTab, leave: leaveTab, holidays: holidaysTab, email: emailTab, settings: settingsTab }[tab] || rosterTab;
   body.appendChild(await fnTab({ refresh }));
   return root;
+}
+
+// ------------------------------------------------------------------ test data
+
+// The trial department used while the site was built (brisbaneserver+lrt-...@gmail.com).
+export const isTestPerson = (p) => /^brisbaneserver\+lrt-.*@gmail\.com$/i.test(p.email || '');
+
+// Shown on every admin tab while test people exist; gone once they have been removed.
+function testDataBanner() {
+  const test = store.raw.people.filter(isTestPerson);
+  if (!test.length) return null;
+  const btn = h('button', { class: 'primary danger-fill' }, 'Delete the test data');
+  btn.onclick = async () => {
+    const ok = await modal('Delete the test data', (close) => {
+      const typed = h('input', { type: 'text', autocomplete: 'off', placeholder: 'DELETE' });
+      const go = h('button', { class: 'primary danger-fill', disabled: true, onclick: () => close(true) }, 'Delete for good');
+      typed.oninput = () => { go.disabled = typed.value.trim().toUpperCase() !== 'DELETE'; };
+      return h('div', { style: { maxWidth: '560px' } },
+        h('p', null, 'This removes:'),
+        h('ul', null,
+          h('li', null, `the ${test.length} test people (${test.map(personName).join(', ')}), their logins and their leave;`),
+          h('li', null, 'the trial roster with all its versions, swaps and working copy;'),
+          h('li', null, 'the activity log and the sent e-mail log.')),
+        h('p', null, 'It keeps real people, their leave, the rules, public holidays, settings and the distribution list. It cannot be undone.'),
+        isTestPerson(store.me) ? h('div', { class: 'note warn' }, 'You are signed in with a test account, so you will be signed out afterwards. Sign in again with a real admin account.') : null,
+        h('label', null, h('span', null, 'Type DELETE to confirm'), typed),
+        h('div', { class: 'btns' }, go, h('button', { onclick: () => close(false) }, 'Cancel')));
+    });
+    if (!ok) return;
+    btn.disabled = true;
+    try {
+      const r = await rpc('clear_test_data');
+      if (r.self) {
+        // The signed-in account was itself a test account.
+        alert('Test data deleted. The account you were using was a test account, so you are now signed out.');
+        await sb.auth.signOut();
+        location.hash = '#/signin';
+        location.reload();
+        return;
+      }
+      await loadAll();
+      toast(`Test data deleted (${r.removed} test people). Add the real team on the People tab.`);
+      location.hash = '#/admin/people';
+    } catch (e) { toast(errText(e), true); btn.disabled = false; }
+  };
+  return h('div', { class: 'note bad testdata' },
+    h('div', null, h('b', null, 'This site still holds test data. '),
+      `${test.length} made-up people and a trial roster were used to test it. Delete them before setting up the real roster.`),
+    h('div', { class: 'btns', style: { marginBottom: 0 } }, btn));
 }
 
 // ------------------------------------------------------------------ engine input
