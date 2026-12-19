@@ -86,6 +86,18 @@ table.t tr.me td { background: var(--accent-soft); }
 /* Calendar */
 .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 22px 20px; }
 .months.wide { grid-template-columns: 1fr; }
+/* Calendar pages: full width, three months across on a laptop or desktop, bigger days. */
+body.wide header.top .in, body.wide main, body.wide footer.bottom { max-width: 1720px; }
+body.wide main p { max-width: 1100px; }
+body.wide .months { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 28px 20px; }
+body.wide .month h3, body.wide .months h3 { font-size: 18px; }
+body.wide .cal .dh { font-size: 12.5px; padding: 4px 6px; }
+body.wide .cal .d { min-height: 80px; padding: 3px 4px 4px; font-size: 13px; }
+body.wide .cal .d .dn { font-size: 12.5px; }
+body.wide .cal .d .phn { font-size: 11.5px; }
+body.wide .cal .d .oc { font-size: 15px; margin-top: 3px; }
+@media (max-width: 1600px) { body.wide .cal .d .oc { font-size: 14px; } }
+body.wide .cal .d .off { font-size: 12px; }
 .month h3 { margin: 0 0 6px; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); user-select: none; -webkit-user-select: none; touch-action: pan-y; }
 .cal .dh { font-size: 11px; color: var(--muted); padding: 3px 4px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; }
@@ -96,12 +108,23 @@ table.t tr.me td { background: var(--accent-soft); }
 .cal .d.ph { background: var(--shade); }
 .cal .d .dn { font-size: 11px; color: var(--muted); }
 .cal .d .phn { font-size: 10px; color: var(--accent); margin-left: 3px; }
-.cal .d .oc { font-weight: 600; font-size: 12.5px; line-height: 1.2; margin-top: 1px; overflow-wrap: anywhere; }
+.cal .d .oc { font-weight: 600; font-size: 12.5px; line-height: 1.2; margin-top: 1px; overflow-wrap: break-word; }
 .cal .d .oc.mine { color: var(--accent); }
 .cal .d .oc.none { color: var(--bad); font-weight: 400; }
 .cal .d .off { font-size: 10.5px; color: var(--muted); line-height: 1.2; overflow-wrap: anywhere; }
 .cal .d .off b { font-weight: 600; color: var(--ink); }
-.cal .d.mine { box-shadow: inset 3px 0 0 var(--accent); }
+.cal .d.mine { box-shadow: inset 0 0 0 2px var(--ink); }
+/* Person colours: a bar and a light tint behind the name. */
+.cal .d .oc.pc { border-left: 4px solid var(--pc); background: color-mix(in srgb, var(--pc) 15%, #fff); padding: 1px 3px 1px 4px; margin: 2px -2px 0 -2px; color: var(--ink); }
+.cal .d.dim > * { opacity: .28; }
+.cal .d.dim .dn { opacity: 1; }
+.calrow { border: 1px solid var(--line); padding: 10px 12px; margin: 4px 0 14px; max-width: 1100px; }
+.calrow p { margin: 8px 0 0; font-size: 13px; }
+.pkey { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 10px; }
+.pchip { border: 1px solid var(--line); border-left: 6px solid var(--pc); background: #fff; padding: 4px 9px; font-size: 13px; cursor: pointer; }
+.pchip:hover { background: color-mix(in srgb, var(--pc) 12%, #fff); }
+.pchip.on { background: color-mix(in srgb, var(--pc) 25%, #fff); border-color: var(--pc); font-weight: 600; }
+.pdot::before { content: ""; display: inline-block; width: 9px; height: 9px; background: var(--pc); margin-right: 5px; vertical-align: 0; }
 .cal .d.past { opacity: .62; }
 .cal .d.today .dn { color: #fff; background: var(--ink); padding: 0 3px; }
 .cal .d.sel { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -2px; z-index: 1; }

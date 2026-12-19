@@ -24,6 +24,7 @@ export async function buildPdf(PDFLib, data, opts = {}) {
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const col = (c) => rgb(c[0], c[1], c[2]);
+  const hex = (x) => [1, 3, 5].map((k) => parseInt(x.slice(k, k + 2), 16) / 255);
   const published = data.publishedAt
     ? new Date(data.publishedAt).toLocaleString('en-AU', { timeZone: 'Australia/Brisbane', dateStyle: 'medium', timeStyle: 'short' })
     : 'draft, not published';
@@ -73,8 +74,14 @@ export async function buildPdf(PDFLib, data, opts = {}) {
       const size = names.length > 1 ? 9.5 : 11;
       names.forEach((n, i) => {
         const label = n + (row.swap ? ' *' : '');
-        text(page, fit(label, bold, size, cw - 8), x + 4, y + ch - 30 - i * (size + 3), size, bold, n === 'Unfilled' ? ACCENT : INK);
-        if (data.includeMobile && row.mobiles[i] && ch > 52) text(page, fit(row.mobiles[i], font, 8, cw - 8), x + 4, y + ch - 41 - i * (size + 3) - (names.length - 1) * 0, 8, font, GREY);
+        const ny = y + ch - 30 - i * (size + 3);
+        const withMobile = data.includeMobile && row.mobiles[i] && ch > 52;
+        const pc = data.colours && row.ids[i] ? data.colours.get(row.ids[i]) : null;
+        // Person colour: a bar beside the name (and mobile), as on the website.
+        if (pc) rect(page, x + 3, (withMobile ? ny - 13 : ny - 3), 3, (withMobile ? 13 : 0) + size + 3, hex(pc));
+        const tx = pc ? x + 9 : x + 4;
+        text(page, fit(label, bold, size, cw - (tx - x) - 4), tx, ny, size, bold, n === 'Unfilled' ? ACCENT : INK);
+        if (withMobile) text(page, fit(row.mobiles[i], font, 8, cw - (tx - x) - 4), tx, y + ch - 41 - i * (size + 3), 8, font, GREY);
       });
     }
     for (let r = 0; r <= weeks; r++) line(page, M, gridTop - r * ch, M + gridW, gridTop - r * ch);

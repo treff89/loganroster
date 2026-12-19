@@ -90,7 +90,7 @@ export async function leaveView({ refresh }) {
         if (others.length >= cap) el.classList.add('full');
         const mineOff = off.find((o) => o.person.id === forId);
         if (mineOff) el.classList.add('mine');
-        if (s.published_version > 0 && row.ids.includes(forId)) el.appendChild(h('div', { class: 'oc mine' }, 'On call'));
+        if (s.published_version > 0 && row.ids.includes(forId)) el.appendChild(h('div', { class: 'oc pc', style: { '--pc': store.data.colours.get(forId) } }, 'On call'));
         if (off.length) el.appendChild(h('div', { class: 'off' }, off.map((o, i) => [i ? ', ' : '', o.person.id === forId ? h('b', null, forId === me.id ? 'You' : shortName(o.person)) : shortName(o.person), o.leave.status !== 'approved' ? '?' : ''])));
         el.title = [fmt(date), off.length ? `Off: ${off.map((o) => personName(o.person)).join(', ')}` : 'Nobody off', others.length >= cap ? 'Full' : null].filter(Boolean).join('\n');
       },

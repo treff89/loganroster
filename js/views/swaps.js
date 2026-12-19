@@ -146,8 +146,8 @@ export async function swapsView({ refresh }) {
         const ids = data.assign[d] || [];
         const row = data.rows.find((r) => r.date === d);
         if (row.holiday) { el.classList.add('ph'); el.appendChild(h('span', { class: 'phn' }, row.holiday.replace(' (observed)', ''))); }
-        if (ids.includes(me.id)) { el.classList.add('mine'); el.appendChild(h('div', { class: 'oc mine' }, 'You')); }
-        if (ids.includes(other)) { el.classList.add('theirs'); el.appendChild(h('div', { class: 'oc' }, data.byId.get(other).first_name)); }
+        if (ids.includes(me.id)) { el.classList.add('mine'); el.appendChild(h('div', { class: 'oc pc', style: { '--pc': data.colours.get(me.id) } }, 'You')); }
+        if (ids.includes(other)) { el.classList.add('theirs'); el.appendChild(h('div', { class: 'oc pc', style: { '--pc': data.colours.get(other) } }, data.byId.get(other).first_name)); }
         if (!ids.includes(me.id) && !ids.includes(other) && ids.length) el.appendChild(h('div', { class: 'off' }, row.names.join(', ')));
         if (onLeave(other, d)) el.appendChild(h('div', { class: 'off' }, `${data.byId.get(other).first_name} on leave`));
         if (onLeave(me.id, d)) el.appendChild(h('div', { class: 'off' }, 'You on leave'));

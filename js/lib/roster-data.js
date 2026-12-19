@@ -52,7 +52,11 @@ export function buildRosterData(raw) {
     t.swaps = swaps.filter((w) => w.proposer === t.id || w.counterpart === t.id);
   }
 
+  const colours = colourMap(people);
+  const labels = shortLabels(people);
+
   return {
+    colours, labels,
     dept: s.dept_name || 'Logan Hospital Orthopaedics',
     period,
     version: s.published_version || 0,
@@ -69,4 +73,28 @@ export function swapText(w, byId, fmtDate) {
   if (w.give && w.give.length) parts.push(`${b} took ${w.give.map(fmtDate).join(', ')} from ${a}`);
   if (w.take && w.take.length) parts.push(`${a} took ${w.take.map(fmtDate).join(', ')} from ${b}`);
   return `Swap ${w.ref}: ${parts.join('; ')}.`;
+}
+
+// Person colours: a fixed palette, handed out in the order people were added, so adding someone
+// later never changes anyone else's colour. Distinct hues, dark enough to read as a bar on white.
+export const PALETTE = ['#3b6fb6', '#e07b28', '#3d9a50', '#c8403e', '#7d55a8', '#2a9d9a', '#c9a227', '#d2669b',
+  '#8a5a3c', '#5f7f2a', '#6b7f99', '#1d3f74', '#e0a37a', '#6fb3d9'];
+export function colourMap(people) {
+  const order = [...people].sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id)));
+  const m = new Map();
+  order.forEach((p, i) => m.set(p.id, PALETTE[i % PALETTE.length]));
+  return m;
+}
+
+// Calendar labels: first name, plus as much of the surname as needed when first names clash.
+export function shortLabels(people) {
+  const m = new Map();
+  for (const p of people) {
+    const same = people.filter((q) => q.id !== p.id && (q.first_name || '').toLowerCase() === (p.first_name || '').toLowerCase());
+    if (!same.length) { m.set(p.id, p.first_name); continue; }
+    let n = 1;
+    while (n < (p.surname || '').length && same.some((q) => (q.surname || '').slice(0, n).toLowerCase() === p.surname.slice(0, n).toLowerCase())) n++;
+    m.set(p.id, `${p.first_name} ${p.surname.slice(0, n)}${n < p.surname.length ? '.' : ''}`);
+  }
+  return m;
 }

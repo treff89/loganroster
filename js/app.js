@@ -60,6 +60,8 @@ async function route() {
   const v = ROUTES[name] || rosterView;
   if (name === 'admin' && !isAdmin()) { go('#/roster'); return; }
   renderNav(name in ROUTES ? name : 'roster');
+  // Calendar pages use the full screen width so all months fit side by side at a readable size.
+  document.body.classList.toggle('wide', ['roster', 'leave', 'swaps'].includes(name in ROUTES ? name : 'roster') || (name === 'admin' && (!rest[0] || rest[0] === 'roster')));
   clear(view);
   try {
     const out = await v({ args: rest, refresh: async () => { await loadAll(); route(); } });
@@ -91,6 +93,7 @@ async function sessionState() {
 
 function showState(state) {
   renderNav(null);
+  document.body.classList.remove('wide');
   clear(view);
   if (state === 'none') { view.appendChild(auth.signin({ onDone: start })); return; }
   if (state === 'code') { view.appendChild(auth.code({ onDone: start })); return; }

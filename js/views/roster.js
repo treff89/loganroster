@@ -24,8 +24,9 @@ export function leaveByDate(leave, people, statuses = ['approved', 'pending', 'b
   return by;
 }
 
+// Name in a calendar cell: first name (plus surname letters when first names clash).
 export function shortName(p) {
-  return `${p.first_name.slice(0, 1)}. ${p.surname}`;
+  return (store.data && store.data.labels && store.data.labels.get(p.id)) || `${p.first_name.slice(0, 1)}. ${p.surname}`;
 }
 
 export async function rosterView() {
@@ -37,6 +38,7 @@ export async function rosterView() {
   const offBy = leaveByDate(store.raw.leave, data.people);
   let mode = localStorage.getItem('roster-mode') || 'calendar';
   let onlyMe = localStorage.getItem('roster-onlyme') === '1';
+  let focus = null; // person highlighted from the colour key
 
   const root = h('div');
   root.appendChild(h('h1', null, 'On-call roster'));
@@ -74,10 +76,11 @@ export async function rosterView() {
         if (row.holiday) { el.classList.add('ph'); el.appendChild(h('span', { class: 'phn' }, row.holiday.replace(' (observed)', ''))); }
         const mine = row.ids.includes(me.id);
         if (mine) el.classList.add('mine');
+        if (focus && !row.ids.includes(focus)) el.classList.add('dim');
         if (published && (!onlyMe || mine)) {
           row.ids.forEach((id, k) => {
             const p = data.byId.get(id);
-            el.appendChild(h('div', { class: `oc${id === me.id ? ' mine' : ''}${!id ? ' none' : ''}` }, p ? personName(p) : 'Unfilled', row.swap ? h('span', { class: 'sw', title: `Swap ${row.swap.ref}` }, ' *') : null));
+            el.appendChild(h('div', { class: `oc${id ? ' pc' : ' none'}${id === me.id ? ' mine' : ''}`, style: id ? { '--pc': data.colours.get(id) } : null }, p ? data.labels.get(id) : 'Unfilled', row.swap ? h('span', { class: 'sw', title: `Swap ${row.swap.ref}` }, ' *') : null));
           });
         }
         const off = (offBy.get(date) || []).filter((o) => !onlyMe || o.person.id === me.id);
@@ -88,10 +91,17 @@ export async function rosterView() {
           off.length ? `Off: ${off.map((o) => personName(o.person) + (o.leave.status !== 'approved' ? ` (${o.leave.status === 'ballot' ? 'requested' : 'awaiting admin'})` : '')).join(', ')}` : null].filter(Boolean).join('\n');
       },
     });
+    const key = published ? h('div', { class: 'pkey noprint' }, h('span', { class: 'muted' }, 'Highlight:'),
+      data.rosterPeople.filter((p) => data.rows.some((r) => r.ids.includes(p.id))).map((p) => h('button', {
+        class: `pchip${focus === p.id ? ' on' : ''}`, style: { '--pc': data.colours.get(p.id) }, 'aria-pressed': focus === p.id ? 'true' : 'false',
+        onclick: () => { focus = focus === p.id ? null : p.id; draw(); },
+      }, personName(p))),
+      focus ? h('button', { class: 'small', onclick: () => { focus = null; draw(); } }, 'Show everyone') : null) : null;
     return h('div', null,
+      key,
       h('div', { class: 'legend' },
         h('span', null, h('i', { style: { background: 'var(--shade)' } }), 'Friday to Sunday and public holidays'),
-        h('span', null, h('i', { style: { boxShadow: 'inset 3px 0 0 var(--accent)' } }), 'Your on-call'),
+        h('span', null, h('i', { style: { boxShadow: 'inset 0 0 0 2px var(--ink)' } }), 'Your on-call'),
         h('span', null, 'Off: people on leave (? = not yet approved)'),
         published ? h('span', null, '* changed by a swap') : null),
       cal.el);
@@ -103,7 +113,7 @@ export async function rosterView() {
       h('thead', null, h('tr', null, h('th', null, 'Date'), published ? h('th', null, 'On call') : null, published ? h('th', null, 'Mobile') : null, h('th', null, 'Public holiday'), h('th', null, 'Off'))),
       h('tbody', null, rows.map((r) => h('tr', { class: r.ids.includes(me.id) ? 'me' : '', style: r.date < today ? { color: 'var(--muted)' } : null },
         h('td', { style: { whiteSpace: 'nowrap' } }, fmt(r.date)),
-        published ? h('td', null, r.names.join(', ') || 'Unfilled', r.swap ? h('span', { class: 'sw', title: `Swap ${r.swap.ref}` }, ' *') : null) : null,
+        published ? h('td', null, r.ids.map((id, i) => [i ? ', ' : '', id ? h('span', { class: 'pdot', style: { '--pc': data.colours.get(id) } }, r.names[i]) : 'Unfilled']), r.swap ? h('span', { class: 'sw', title: `Swap ${r.swap.ref}` }, ' *') : null) : null,
         published ? h('td', null, r.mobiles.filter(Boolean).map((m, i) => [i ? ', ' : '', h('a', { href: `tel:${m.replace(/\s/g, '')}` }, m)])) : null,
         h('td', null, r.holiday || ''),
         h('td', { class: 'muted' }, (offBy.get(r.date) || []).map((o) => personName(o.person) + (o.leave.status !== 'approved' ? '?' : '')).join(', ')))))));

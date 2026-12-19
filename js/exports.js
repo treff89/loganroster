@@ -53,10 +53,14 @@ export function downloadButtons(data, { meId, draft } = {}) {
   const xls = h('button', null, 'Excel');
   xls.onclick = go(xls, () => download(`${base(data)}${draft ? '-draft' : ''}.xlsx`, buildXlsx(data), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'));
   wrap.append(h('span', { class: 'muted' }, 'Download:'), pdf, txt, xls);
-  if (meId && !draft && data.rows.some((r) => r.ids.includes(meId))) {
-    const ics = h('button', null, 'My dates (.ics)');
-    ics.onclick = go(ics, () => download('my-ortho-on-call.ics', icsFor(data, meId), 'text/calendar'));
-    wrap.append(ics, h('a', { href: '#/account', class: 'muted', style: { fontSize: '13px' } }, 'or subscribe to a live calendar feed'));
-  }
-  return wrap;
+  if (!(meId && !draft && data.rows.some((r) => r.ids.includes(meId)))) return wrap;
+  const ics = h('button', null, 'Download my dates (.ics)');
+  ics.onclick = go(ics, () => download('my-ortho-on-call.ics', icsFor(data, meId), 'text/calendar'));
+  return h('div', null, wrap,
+    h('div', { class: 'calrow noprint' },
+      h('div', { class: 'btns', style: { margin: 0 } }, h('span', { class: 'muted' }, 'Your calendar:'),
+        h('a', { class: 'btn primary', href: '#/account' }, 'Subscribe to a live feed'), ics),
+      h('p', { class: 'muted' },
+        h('b', null, 'Live feed (recommended): '), 'Google Calendar, Apple Calendar or Outlook keeps your on-call days up to date by itself, including after swaps and changes. ',
+        h('b', null, 'Download: '), 'a one-off copy of your on-call days to import into Google Calendar (on a computer: Settings, then Import and export), Apple Calendar (open the file on your iPhone or Mac) or Outlook (open the file). It does not change after swaps.')));
 }

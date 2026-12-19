@@ -298,11 +298,11 @@ async function rosterTab({ refresh }) {
         const pub = published[d] || [];
         if (isPublished && JSON.stringify(pub) !== JSON.stringify(ids)) el.classList.add('changed');
         for (const id of ids) {
-          el.appendChild(h('div', { class: `oc${id ? '' : ' none'}` }, id ? personName(store.data.byId.get(id)) : 'Unfilled'));
+          el.appendChild(h('div', { class: `oc${id ? ' pc' : ' none'}`, style: id ? { '--pc': store.data.colours.get(id) } : null }, id ? (store.data.labels.get(id) || personName(store.data.byId.get(id))) : 'Unfilled'));
           if (id && (offBy.get(d) || []).includes(id)) el.classList.add('conflict');
         }
         const off = (offBy.get(d) || []).filter((x) => !ids.includes(x));
-        if (off.length) el.appendChild(h('div', { class: 'off' }, 'Off: ', off.map((x) => store.data.byId.get(x)).filter(Boolean).map((p) => `${p.first_name[0]}. ${p.surname}`).join(', ')));
+        if (off.length) el.appendChild(h('div', { class: 'off' }, 'Off: ', off.map((x) => store.data.byId.get(x)).filter(Boolean).map((p) => store.data.labels.get(p.id) || `${p.first_name[0]}. ${p.surname}`).join(', ')));
       },
     });
     set(calBox, h('h2', null, 'Working copy'),
