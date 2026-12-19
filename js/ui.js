@@ -27,6 +27,9 @@ function append(el, children) {
   }
 }
 
+// Replace an element's children (skips null/false, flattens arrays).
+export function set(el, ...children) { clear(el); append(el, children); return el; }
+
 export function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 
 let toastTimer = null;

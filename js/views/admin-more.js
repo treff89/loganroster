@@ -1,6 +1,6 @@
 // Admin tabs: rules, people, leave, public holidays, e-mail, settings.
 import { sb, store, rpc, fn, loadAll } from '../api.js';
-import { h, toast, errText, modal, confirmBox, fmtStamp, field } from '../ui.js';
+import { h, set, toast, errText, modal, confirmBox, fmtStamp, field } from '../ui.js';
 import { fmt, fmtRange, diffDays, todayBrisbane, DOW_SHORT } from '../lib/dates.js';
 import { personName } from '../lib/roster-data.js';
 import { RULE_TYPES, describeRule, ROSTER_ORDER_HELP } from '../lib/rules.js';
@@ -51,7 +51,7 @@ export async function rulesTab({ refresh }) {
     const groups = [
       ['structure', 'Structure'], ['booking', 'Booking limits (checked when leave is booked)'], ['roster', 'Roster preferences, in priority order'],
     ];
-    list.replaceChildren();
+    set(list);
     for (const [kind, title] of groups) {
       const items = rules.filter((r) => RULE_TYPES[r.type]?.kind === kind);
       list.appendChild(h('h3', null, title));
@@ -245,7 +245,7 @@ export async function peopleTab({ refresh }) {
   // priority list for leave clashes
   const order = priorityList().map((p) => p.id);
   const plBox = h('div');
-  const drawPl = () => plBox.replaceChildren(h('ol', null, order.map((id, i) => h('li', null, personName(store.data.byId.get(id)), ' ',
+  const drawPl = () => set(plBox, h('ol', null, order.map((id, i) => h('li', null, personName(store.data.byId.get(id)), ' ',
     h('button', { class: 'small', disabled: i === 0, onclick: () => { [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawPl(); } }, 'Up'), ' ',
     h('button', { class: 'small', disabled: i === order.length - 1, onclick: () => { [order[i + 1], order[i]] = [order[i], order[i + 1]]; drawPl(); } }, 'Down')))));
   drawPl();

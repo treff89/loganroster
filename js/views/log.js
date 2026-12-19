@@ -1,6 +1,6 @@
 // Audit log (visible to everyone) and roster versions.
 import { sb, store, nameOf } from '../api.js';
-import { h, errText, fmtStamp } from '../ui.js';
+import { h, set, errText, fmtStamp } from '../ui.js';
 import { fmt } from '../lib/dates.js';
 
 export async function logView() {
@@ -28,7 +28,7 @@ export async function logView() {
   const draw = () => {
     const f = q.value.toLowerCase();
     const shown = rows.filter((r) => !f || `${r.summary} ${r.action} ${r.actor ? nameOf(r.actor) : ''}`.toLowerCase().includes(f)).slice(0, 500);
-    box.replaceChildren(q, h('div', { class: 'scroll' }, h('table', { class: 't', style: { marginTop: '8px' } },
+    set(box, q, h('div', { class: 'scroll' }, h('table', { class: 't', style: { marginTop: '8px' } },
       h('thead', null, h('tr', null, h('th', null, 'When'), h('th', null, 'Who'), h('th', null, 'What'))),
       h('tbody', null, shown.map((r) => h('tr', null, h('td', { style: { whiteSpace: 'nowrap' } }, fmtStamp(r.at)), h('td', null, r.actor ? nameOf(r.actor) : 'System'), h('td', null, r.summary)))))));
   };
@@ -39,7 +39,7 @@ export async function logView() {
     rows = data || [];
     draw();
   } catch (e) {
-    box.replaceChildren(h('div', { class: 'note bad' }, errText(e)));
+    set(box, h('div', { class: 'note bad' }, errText(e)));
   }
   return root;
 }

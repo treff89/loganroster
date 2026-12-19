@@ -61,6 +61,7 @@ export async function sendMail(m: Mail): Promise<boolean> {
     await mailer().sendMail({
       from: { name: FROM_NAME, address: GMAIL_USER },
       to: m.to, subject: m.subject, text: m.text, replyTo: m.replyTo,
+      headers: { 'X-Loganroster': m.kind, 'Auto-Submitted': 'auto-generated' },
       attachments: (m.attachments || []).map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
     });
     if (row) await db.from('outbox').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', row.id);

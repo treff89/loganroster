@@ -1,6 +1,6 @@
 // Roster page: the published roster as a calendar or list, leave shown alongside, and the tally.
 import { store } from '../api.js';
-import { h } from '../ui.js';
+import { h, set } from '../ui.js';
 import { calendar } from '../calendar.js';
 import { fmt, fmtRange, todayBrisbane } from '../lib/dates.js';
 import { personName } from '../lib/roster-data.js';
@@ -58,8 +58,8 @@ export async function rosterView() {
   const controls = h('div', { class: 'btns noprint' });
   const body = h('div');
   const draw = () => {
-    body.replaceChildren(mode === 'list' ? listView() : calView());
-    controls.replaceChildren(
+    set(body, mode === 'list' ? listView() : calView());
+    set(controls, 
       h('label', { class: 'inline' }, h('input', { type: 'radio', name: 'mode', checked: mode === 'calendar', onchange: () => { mode = 'calendar'; localStorage.setItem('roster-mode', mode); draw(); } }), 'Calendar'),
       h('label', { class: 'inline' }, h('input', { type: 'radio', name: 'mode', checked: mode === 'list', onchange: () => { mode = 'list'; localStorage.setItem('roster-mode', mode); draw(); } }), 'List'),
       h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: onlyMe, onchange: (e) => { onlyMe = e.target.checked; localStorage.setItem('roster-onlyme', onlyMe ? '1' : '0'); draw(); } }), 'Only my days'),

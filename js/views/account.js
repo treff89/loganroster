@@ -1,7 +1,7 @@
 // Account: own details, password, calendar feed, sign out.
 import { sb, store, rpc, loadAll } from '../api.js';
 import { SUPABASE_URL } from '../config.js';
-import { h, toast, errText, field, confirmBox } from '../ui.js';
+import { h, set, toast, errText, field, confirmBox } from '../ui.js';
 
 export async function accountView({ refresh }) {
   const me = store.me;
@@ -34,13 +34,13 @@ export async function accountView({ refresh }) {
         h('div', { class: 'btns', style: { margin: '4px 0' } },
           h('button', { class: 'small', onclick: async () => { await navigator.clipboard.writeText(url); toast('Copied.'); } }, 'Copy'),
           h('a', { class: 'btn small', href: url.replace(/^https:/, 'webcal:') }, 'Open in calendar app')));
-      feedBox.replaceChildren(
+      set(feedBox, 
         h('p', null, 'Subscribe to these addresses in Outlook ("Add calendar", "From internet"), Google Calendar ("Other calendars", "From URL") or Apple Calendar. They update automatically after swaps and changes. Keep them private.'),
         line('My on-call days', mine), line('Everyone on call', all),
         h('button', { class: 'small', onclick: async () => {
           if (await confirmBox('New feed address', 'Make new addresses? The old ones stop working and you will need to subscribe again.', 'Make new addresses')) showFeed(true);
         } }, 'Make new addresses'));
-    } catch (e) { feedBox.replaceChildren(h('div', { class: 'note bad' }, errText(e))); }
+    } catch (e) { set(feedBox, h('div', { class: 'note bad' }, errText(e))); }
   };
   showFeed(false);
 

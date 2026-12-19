@@ -1,7 +1,7 @@
 // Swaps: propose one (choose a colleague, click your days to give and theirs to take), answer
 // requests, and see the history.
 import { store, rpc, isAdmin } from '../api.js';
-import { h, toast, errText, confirmBox, fmtStamp } from '../ui.js';
+import { h, set, toast, errText, confirmBox, fmtStamp } from '../ui.js';
 import { calendar } from '../calendar.js';
 import { fmt, todayBrisbane, addDays, monthsBetween } from '../lib/dates.js';
 import { personName, swapText } from '../lib/roster-data.js';
@@ -123,7 +123,7 @@ export async function swapsView({ refresh }) {
       if (take.size) items.push(h('div', null, h('b', null, 'You take: '), [...take].sort().map((d) => fmt(d)).join(', ')));
     }
     send.disabled = !other || (!give.size && !take.size) || problems.length > 0;
-    summary.replaceChildren(
+    set(summary, 
       items.length ? h('div', { class: 'panel' }, ...items) : null,
       problems.length ? h('div', { class: 'note bad' }, problems.map((p) => h('div', null, p))) : null,
       warnings.length ? h('div', { class: 'note warn' }, warnings.map((p) => h('div', null, p)), h('div', null, 'You can still send it; your colleague will see the same dates.')) : null);
@@ -131,7 +131,7 @@ export async function swapsView({ refresh }) {
 
   function drawCal() {
     const other = sel.value;
-    if (!other) { calWrap.replaceChildren(h('p', { class: 'muted' }, 'Choose a colleague to see both rosters.')); return; }
+    if (!other) { set(calWrap, h('p', { class: 'muted' }, 'Choose a colleague to see both rosters.')); return; }
     const months = monthsBetween(today > data.period.start ? today : data.period.start, data.period.end);
     const cal = calendar({
       start: data.period.start, end: data.period.end, months, wide: false,
@@ -156,7 +156,7 @@ export async function swapsView({ refresh }) {
         if (d < today) el.classList.add('past');
       },
     });
-    calWrap.replaceChildren(h('div', { class: 'legend' },
+    set(calWrap, h('div', { class: 'legend' },
       h('span', null, h('i', { style: { boxShadow: 'inset 3px 0 0 var(--accent)' } }), 'Your on-call'),
       h('span', null, h('i', { style: { borderBottom: '2px solid #23448f' } }), 'Their on-call'),
       h('span', null, h('i', { style: { outline: '2px solid var(--accent)' } }), 'You give'),

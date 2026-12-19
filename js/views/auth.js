@@ -1,6 +1,6 @@
 // Sign-in (password + e-mailed code), registration, e-mailed link handling, swap link page.
 import { sb, fn, rpc, claims, store } from '../api.js';
-import { h, toast, errText, field } from '../ui.js';
+import { h, set, toast, errText, field } from '../ui.js';
 import { fmt } from '../lib/dates.js';
 
 function page(title, ...body) {
@@ -19,7 +19,7 @@ export function signin({ onDone }) {
   const form = h('form', {
     onsubmit: async (e) => {
       e.preventDefault();
-      msg.replaceChildren();
+      set(msg);
       btn.disabled = true;
       try {
         const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pass.value });
@@ -54,12 +54,13 @@ export function code({ onDone }) {
   const email = store.session?.user?.email || 'your e-mail';
   const sid = claims(store.session).session_id;
   const send = async (manual) => {
+    sessionStorage.setItem(`code-sent-${sid}`, String(Date.now()));
     try {
       await fn('mfa', { action: 'send' });
-      sessionStorage.setItem(`code-sent-${sid}`, String(Date.now()));
       if (manual) toast('A new code is on its way.');
     } catch (e) {
-      msg.replaceChildren(h('div', { class: 'note bad' }, errText(e)));
+      sessionStorage.removeItem(`code-sent-${sid}`);
+      set(msg, h('div', { class: 'note bad' }, errText(e)));
     }
   };
   if (!sessionStorage.getItem(`code-sent-${sid}`)) send(false);
@@ -68,14 +69,14 @@ export function code({ onDone }) {
     onsubmit: async (e) => {
       e.preventDefault();
       btn.disabled = true;
-      msg.replaceChildren();
+      set(msg);
       try {
         await fn('mfa', { action: 'verify', code: box.value });
         const { error } = await sb.auth.refreshSession();
         if (error) throw error;
         await onDone();
       } catch (err) {
-        msg.replaceChildren(h('div', { class: 'note bad' }, errText(err)));
+        set(msg, h('div', { class: 'note bad' }, errText(err)));
       } finally { btn.disabled = false; }
     },
   },
@@ -111,7 +112,7 @@ export function register() {
         if (error) throw error;
         form.replaceWith(h('div', { class: 'note good' }, `Thanks. We have e-mailed a confirmation link to ${email.value.trim()}. Open it to finish creating your account. If the admin has not already added you, they will be asked to approve your account.`));
       } catch (err) {
-        msg.replaceChildren(h('div', { class: 'note bad' }, /already/i.test(errText(err)) ? 'An account with this e-mail already exists. Sign in, or use "Forgot your password?".' : errText(err)));
+        set(msg, h('div', { class: 'note bad' }, /already/i.test(errText(err)) ? 'An account with this e-mail already exists. Sign in, or use "Forgot your password?".' : errText(err)));
       } finally { btn.disabled = false; }
     },
   },
@@ -156,11 +157,11 @@ export function confirm(tokenHash, type, { onDone }) {
       store.session = data.session;
       const { data: me } = await sb.from('people').select('*').eq('user_id', data.user.id).maybeSingle();
       store.me = me;
-      if (type === 'recovery') { wrap.replaceChildren(newPassword({ onDone })); return; }
+      if (type === 'recovery') { set(wrap, newPassword({ onDone })); return; }
       if (type === 'email_change') { toast('E-mail address updated.'); onDone(); return; }
       if (!me) throw new Error('No roster account is linked to this e-mail. Ask the admin.');
       if (type === 'invite' || type === 'magiclink' || me.status === 'invited') {
-        wrap.replaceChildren(complete({ onDone, needPassword: type === 'invite' || type === 'magiclink' }));
+        set(wrap, complete({ onDone, needPassword: type === 'invite' || type === 'magiclink' }));
         return;
       }
       onDone();
@@ -188,7 +189,7 @@ export function complete({ onDone, needPassword }) {
   const form = h('form', {
     onsubmit: async (e) => {
       e.preventDefault();
-      msg.replaceChildren();
+      set(msg);
       if (needPassword && pass.value !== pass2.value) { msg.appendChild(h('div', { class: 'note bad' }, 'The passwords do not match.')); return; }
       btn.disabled = true;
       try {
@@ -255,7 +256,7 @@ export async function swapLink(token, preferred) {
   const act = (approve) => async () => {
     yes.disabled = true; no.disabled = true;
     const { data, error: err } = await sb.rpc('respond_swap_token', { p_token: token, p_approve: approve });
-    out.replaceChildren(h('div', { class: `note ${err || !data.ok ? 'bad' : 'good'}` }, err ? errText(err) : data.message));
+    set(out, h('div', { class: `note ${err || !data.ok ? 'bad' : 'good'}` }, err ? errText(err) : data.message));
   };
   const yes = h('button', { class: preferred === 'no' ? '' : 'primary', onclick: act(true) }, 'Accept swap');
   const no = h('button', { class: preferred === 'no' ? 'primary' : '', onclick: act(false) }, 'Decline');

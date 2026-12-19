@@ -1,7 +1,7 @@
 // Admin area. Roster tab: generate a working copy, review it (rule report, independent hard-rule
 // check, fairness, differences from the published roster), edit days, then publish.
 import { sb, store, rpc, loadAll } from '../api.js';
-import { h, toast, errText, modal, confirmBox, fmtStamp } from '../ui.js';
+import { h, set, toast, errText, modal, confirmBox, fmtStamp } from '../ui.js';
 import { calendar } from '../calendar.js';
 import { fmt, fmtRange, todayBrisbane, addDays } from '../lib/dates.js';
 import { buildRosterData, personName } from '../lib/roster-data.js';
@@ -111,7 +111,7 @@ async function rosterTab({ refresh }) {
 
   function drawStatus() {
     const ch = diff(published, state.assign);
-    status.replaceChildren(
+    set(status, 
       h('p', null, isPublished
         ? `Published: version ${s.published_version}, ${fmtStamp(s.published_at)}.`
         : 'Not published yet. Staff can see booked leave but not the roster.'),
@@ -171,7 +171,7 @@ async function rosterTab({ refresh }) {
 
   // ---- review
   function drawReview() {
-    if (!Object.keys(state.assign).length) { reviewBox.replaceChildren(); return; }
+    if (!Object.keys(state.assign).length) { set(reviewBox); return; }
     const input = engineInput({ current: state.assign });
     const ver = verifyRoster({ ...input, today: null }, state.assign);
     const rep = evaluate(input, state.assign);
@@ -210,7 +210,7 @@ async function rosterTab({ refresh }) {
     };
 
     const spread = rep.fairness;
-    reviewBox.replaceChildren(
+    set(reviewBox, 
       h('h2', null, 'Review'),
       ver.ok
         ? h('div', { class: 'note good' }, `Independent check passed: every day is covered${ver.unfillable.length ? ' where anyone is available' : ''}, nobody is rostered on leave or outside their dates, nobody twice in a day, and past days are unchanged.`)
@@ -230,7 +230,7 @@ async function rosterTab({ refresh }) {
 
   // ---- calendar editor
   function drawCal() {
-    if (!Object.keys(state.assign).length) { calBox.replaceChildren(); return; }
+    if (!Object.keys(state.assign).length) { set(calBox); return; }
     const offBy = new Map();
     for (const l of store.raw.leave) {
       if (l.status !== 'approved') continue;
@@ -254,7 +254,7 @@ async function rosterTab({ refresh }) {
         if (off.length) el.appendChild(h('div', { class: 'off' }, 'Off: ', off.map((x) => store.data.byId.get(x)).filter(Boolean).map((p) => `${p.first_name[0]}. ${p.surname}`).join(', ')));
       },
     });
-    calBox.replaceChildren(h('h2', null, 'Working copy'),
+    set(calBox, h('h2', null, 'Working copy'),
       h('p', { class: 'muted' }, 'Click a day to change who is on call or to pin it. Pinned days are kept by Recalculate. Past days can be corrected here if the worked roster differed; corrections are listed when you publish.'),
       h('div', { class: 'legend' },
         h('span', null, h('i', { style: { boxShadow: 'inset 0 -3px 0 var(--warn)' } }), 'Different from published'),

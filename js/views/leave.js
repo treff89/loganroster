@@ -2,7 +2,7 @@
 // people off are shaded and flagged while you select (first come, first served), unless a
 // requests window is open, when clashes are settled by the rotating priority list.
 import { store, rpc, isAdmin, loadAll } from '../api.js';
-import { h, toast, errText, confirmBox, fmtStamp } from '../ui.js';
+import { h, set, toast, errText, confirmBox, fmtStamp } from '../ui.js';
 import { calendar } from '../calendar.js';
 import { fmt, fmtRange, diffDays, todayBrisbane, range } from '../lib/dates.js';
 import { personName } from '../lib/roster-data.js';
@@ -65,7 +65,7 @@ export async function leaveView({ refresh }) {
   }
 
   // Admin: book for someone else
-  const forSel = admin ? h('select', { onchange: (e) => { forId = e.target.value; drawCal(); panel.replaceChildren(); } },
+  const forSel = admin ? h('select', { onchange: (e) => { forId = e.target.value; drawCal(); set(panel); } },
     store.data.people.filter((p) => p.in_roster !== false && p.status !== 'inactive').map((p) => h('option', { value: p.id, selected: p.id === me.id }, personName(p)))) : null;
   if (admin) root.appendChild(h('div', { class: 'btns' }, h('span', null, 'Booking for:'), forSel, h('small', { class: 'muted' }, 'Admin: you can book for anyone, in the past, and over the limit.')));
 
@@ -95,7 +95,7 @@ export async function leaveView({ refresh }) {
         el.title = [fmt(date), off.length ? `Off: ${off.map((o) => personName(o.person)).join(', ')}` : 'Nobody off', others.length >= cap ? 'Full' : null].filter(Boolean).join('\n');
       },
     });
-    calWrap.replaceChildren(h('div', { class: 'legend' },
+    set(calWrap, h('div', { class: 'legend' },
       h('span', null, h('i', { style: { background: 'repeating-linear-gradient(135deg, #fff 0 4px, #f0c9c9 4px 6px)' } }), `Full (${cap} off)`),
       h('span', null, h('i', { style: { boxShadow: 'inset 3px 0 0 var(--accent)' } }), forId === me.id ? 'Your leave' : 'Their leave'),
       h('span', null, '? = requested, not yet approved')), cal.el);
@@ -122,7 +122,7 @@ export async function leaveView({ refresh }) {
     if (oncall.length) msgs.push(h('div', { class: 'note warn' }, `${forId === me.id ? 'You are' : `${personName(who)} is`} on call on ${oncall.map((d) => fmt(d)).join(', ')}. Arrange a swap for those days first, or the request goes to the admin.`));
     const blocked = mineOverlap.length > 0 || ws === 'before' && !admin;
     const needsException = !blocked && ws !== 'window' && (full.length > 0 || oncall.length > 0);
-    const book = h('button', { class: 'primary', disabled: blocked || (needsException && !admin) }, ws === 'window' ? 'Request these days' : 'Book these days off');
+    const book = h('button', { class: 'primary', disabled: blocked || needsException }, ws === 'window' ? 'Request these days' : 'Book these days off');
     const ask = needsException && !admin ? h('button', null, 'Ask the admin for an exception') : null;
     const override = needsException && admin ? h('button', { class: 'danger' }, 'Book anyway (admin override)') : null;
     const submit = (force) => async (e) => {
@@ -146,7 +146,7 @@ export async function leaveView({ refresh }) {
     book.onclick = submit(false);
     if (ask) ask.onclick = submit(true);
     if (override) override.onclick = submit(true);
-    panel.replaceChildren(
+    set(panel, 
       h('div', { class: 'btns', style: { marginTop: 0, justifyContent: 'space-between' } },
         h('b', null, `${fmtRange(a, b)} (${diffDays(a, b) + 1} day${a === b ? '' : 's'})${forId !== me.id ? ` for ${personName(who)}` : ''}`),
         h('button', { class: 'small', onclick: () => { panel.classList.add('hidden'); cal.clearSelection(); } }, 'Clear')),

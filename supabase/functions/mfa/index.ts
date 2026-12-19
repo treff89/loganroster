@@ -19,10 +19,9 @@ Deno.serve(async (req) => {
   if (body.action === 'send') {
     const since = new Date(Date.now() - 3600_000).toISOString();
     const { count } = await db.from('email_codes').select('id', { count: 'exact', head: true }).eq('user_id', who.user.id).gte('created_at', since);
-    if ((count || 0) >= 6) return json({ error: 'Too many codes requested. Try again in an hour.' }, 429);
+    if ((count || 0) >= 10) return json({ error: 'Too many codes requested. Try again in an hour.' }, 429);
     const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
     const code = String(n).padStart(6, '0');
-    await db.from('email_codes').delete().eq('session_id', sid);
     await db.from('email_codes').insert({
       user_id: who.user.id, session_id: sid, code_hash: await sha(`${sid}:${code}`),
       expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
@@ -39,12 +38,15 @@ Deno.serve(async (req) => {
 
   if (body.action === 'verify') {
     const code = String(body.code || '').replace(/\D/g, '');
-    const { data: row } = await db.from('email_codes').select('*').eq('session_id', sid).gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false }).limit(1).maybeSingle();
-    if (!row) return json({ error: 'The code has expired. Send a new one.' }, 400);
-    if (row.attempts >= 5) return json({ error: 'Too many attempts. Send a new code.' }, 400);
-    if (row.code_hash !== await sha(`${sid}:${code}`)) {
-      await db.from('email_codes').update({ attempts: row.attempts + 1 }).eq('id', row.id);
+    // Any unexpired code sent for this session works (several may be in flight).
+    const { data: rows } = await db.from('email_codes').select('*').eq('session_id', sid).gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false }).limit(5);
+    if (!rows || !rows.length) return json({ error: 'The code has expired. Send a new one.' }, 400);
+    const attempts = Math.max(...rows.map((r: any) => r.attempts));
+    if (attempts >= 5) return json({ error: 'Too many attempts. Send a new code.' }, 400);
+    const hash = await sha(`${sid}:${code}`);
+    if (!rows.some((r: any) => r.code_hash === hash)) {
+      await db.from('email_codes').update({ attempts: attempts + 1 }).eq('session_id', sid);
       return json({ error: 'That code is not right.' }, 400);
     }
     await db.from('email_codes').delete().eq('session_id', sid);

@@ -713,8 +713,15 @@ function ruleItems(M, rule, has) {
         const cnt = [0, 0, 0];
         for (const i of days(p)) cnt[M.cat[i]]++;
         for (const c of cats) {
-          const dev = cnt[c] - M.target[p][c];
-          if (Math.abs(dev) >= 1) items.push(`${name(p)}: ${cnt[c]} ${CATEGORY_NAMES[c].toLowerCase()} day${cnt[c] === 1 ? '' : 's'}, fair share ${M.target[p][c].toFixed(1)}.`);
+          // Weekend days are judged in whole weekends when blocks are kept (2 or 3 weekends
+          // against a share of 2.6 is as fair as it can be).
+          const unit = c === CAT_WEEKEND && M.blockActive ? M.weekendUnit : 1;
+          const dev = (cnt[c] - M.target[p][c]) / unit;
+          if (Math.abs(dev) > 1) {
+            items.push(unit > 1
+              ? `${name(p)}: ${Math.round(cnt[c] / unit * 10) / 10} weekends, fair share ${(M.target[p][c] / unit).toFixed(1)}.`
+              : `${name(p)}: ${cnt[c]} ${CATEGORY_NAMES[c].toLowerCase()} day${cnt[c] === 1 ? '' : 's'}, fair share ${M.target[p][c].toFixed(1)}.`);
+          }
         }
       }
       break;

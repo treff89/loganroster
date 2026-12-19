@@ -7,6 +7,7 @@
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.120.1",
+    "nodemailer": "^10.6.8",
     "pdf-lib": "^1.17.1",
     "playwright-core": "^1.66.1"
   }

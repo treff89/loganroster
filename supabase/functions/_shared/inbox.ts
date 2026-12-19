@@ -17,6 +17,12 @@ export function decision(text: string): boolean | null {
   return null;
 }
 
+// Same mailbox: case and "+tag" sub-addresses ignored (jo+x@ and jo@ reach the same person).
+export function sameMailbox(a: string, b: string) {
+  const norm = (x: string) => { const [u, d] = String(x || '').toLowerCase().trim().split('@'); return `${(u || '').split('+')[0]}@${d || ''}`; };
+  return norm(a) === norm(b) && !!a && !!b;
+}
+
 function authPass(headers: Map<string, any>) {
   const ar = String(headers.get('authentication-results') || '').toLowerCase();
   return /dmarc=pass|dkim=pass|spf=pass/.test(ar);
@@ -40,6 +46,8 @@ export async function pollInbox() {
       const msg = await client.fetchOne(String(uid), { source: true }, { uid: true });
       if (!msg || !msg.source) continue;
       const parsed: any = await simpleParser(msg.source);
+      // Our own outgoing e-mails also land here (copies to plus-addresses); skip them unread.
+      if (parsed.headers.get('x-loganroster')) continue;
       const toText = [parsed.to?.text, parsed.cc?.text, parsed.headers.get('delivered-to')].filter(Boolean).join(' ');
       const from = String(parsed.from?.value?.[0]?.address || '').toLowerCase();
       const tokenMatch = toText.match(new RegExp(`${user}\\+swap-([0-9a-f]{20,})@${domain.replace('.', '\\.')}`, 'i'));
@@ -62,9 +70,17 @@ export async function pollInbox() {
       }
       const { data: cp } = await db.from('people').select('*').eq('id', sw.counterpart).single();
       await client.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true });
-      if (!cp || String(cp.email).toLowerCase() !== from) {
+      if (!cp || !sameMailbox(cp.email, from)) {
         results.push({ uid, ref: sw.ref, ignored: 'sender is not the person asked' });
         await db.from('audit').insert({ action: 'swap.reply_ignored', summary: `Reply to swap ${sw.ref} ignored: it came from ${from}, not ${cp?.email}.` });
+        if (cp && sw.status === 'pending') {
+          // Tell the person asked (at their registered address only) so a reply from another account is not silently lost.
+          await sendMail({
+            kind: 'swap.wrong_sender', to: cp.email,
+            subject: `Swap ${sw.ref}: reply from an address we do not know`,
+            text: `Hello ${cp.first_name},\n\nWe received a reply to swap request ${sw.ref} from ${from}, which is not the address registered for you (${cp.email}), so nothing has changed. Reply from ${cp.email}, use the Accept or Decline link in the original e-mail, or answer on the website: ${SITE_URL}\n\nLogan Hospital Orthopaedics on-call roster`,
+          });
+        }
         continue;
       }
       const d = decision(parsed.text || '');
